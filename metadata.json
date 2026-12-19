@@ -1,0 +1,6 @@
+{
+  "name": "TalentPay AI — HR & Finance Command Center",
+  "description": "Obsidian dark-mode HR & Finance AI command center connected live to an n8n MCP workflow with 11 tools for recruiting, calendar scheduling, Gmail automation, web salary benchmarks, and FY 2026–27 Pakistan salary tax calculations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
