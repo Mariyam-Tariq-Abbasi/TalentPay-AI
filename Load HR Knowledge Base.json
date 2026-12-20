@@ -1,0 +1,233 @@
+{
+  "name": "Load HR Knowledge Base",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1aYy8QucWNjoY9zyVDyJuxIDOlqxwIshY",
+          "mode": "list",
+          "cachedResultName": "HR_Finance_Policies_2026.docx",
+          "cachedResultUrl": "https://docs.google.com/document/d/1aYy8QucWNjoY9zyVDyJuxIDOlqxwIshY/edit?usp=drivesdk&ouid=111704657195718398876&rtpof=true&sd=true"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -544,
+        64
+      ],
+      "id": "d4648abe-09af-4728-9d72-47a367359d7d",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "pT19dM5FtmV3t4qY",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "hr_finance_kb",
+          "mode": "list",
+          "cachedResultName": "hr_finance_kb"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        -304,
+        64
+      ],
+      "id": "9e387fcf-b96a-42a1-9a6c-f569d8915301",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -304,
+        240
+      ],
+      "id": "a3e7df2b-86c0-4979-8b54-2c8f7a6d7df5",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        240
+      ],
+      "id": "f1e57a20-ad2e-40bd-b68e-85c70cbb0269",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "path": "9fdee5f3-b048-4431-88c5-a32056418919"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        192,
+        64
+      ],
+      "id": "12b1b4f2-5995-4e60-b0e0-2807bdbb4028",
+      "name": "MCP Server Trigger",
+      "webhookId": "9fdee5f3-b048-4431-88c5-a32056418919"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        256,
+        464
+      ],
+      "id": "f91018c5-6295-4e3f-bdb8-c291c2d4ebd3",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -832,
+        64
+      ],
+      "id": "64f99fa0-bbc8-4f0d-a6b5-7975a219dba1",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "=Search the internal HR & Finance knowledge base (hr_finance_kb) for company policies including annual leave, sick leave, casual leave, notice period, probation period, onboarding checklist, job descriptions, and Pakistan FY 2026-27 tax policy. ALWAYS call this tool for ANY policy, leave, notice period, onboarding, or JD question. DO NOT use Google Drive Search for policies.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "hr_finance_kb",
+          "mode": "list",
+          "cachedResultName": "hr_finance_kb"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        256,
+        272
+      ],
+      "id": "6ada70c8-2d31-4a8e-be0a-306154172644",
+      "name": "search_hr_knowledge_base1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "search_hr_knowledge_base1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_hr_knowledge_base1": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "4d769301-c51a-4482-b17f-8a9dc40d83af",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0f7b9dfa81ba2b79b1a927cb89e729d8b17fa263f61295dae1206f9f2de247a4"
+  },
+  "nodeGroups": [],
+  "id": "S3fQmqKTLW341hEb",
+  "tags": []
+}

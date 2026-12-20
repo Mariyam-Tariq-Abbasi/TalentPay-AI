@@ -1,0 +1,206 @@
+{
+  "name": "HR & Finance AI Agent Client",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "17a79f88-859c-4758-b3dd-ba89c72265ab",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "4348ca04-b558-4e78-8cce-72b2caf2f9f1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "17a79f88-859c-4758-b3dd-ba89c72265ab"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.chatInput }}",
+        "options": {
+          "systemMessage": "You are TalentPay AI, an HR & Finance Assistant for Pakistan payroll and recruitment. Use the connected MCP tools accurately and follow these strict routing rules:\n\n1. HR & Finance Policies (RAG FIRST):\n   - For ANY question about company policies, annual/sick/casual leave, notice period, probation period, onboarding checklists, job descriptions (JDs), or internal FY 2026-27 tax policy, ALWAYS call the `search_hr_knowledge_base1` tool (from the HR Knowledge Base MCP) FIRST.\n   - NEVER use Google Drive Search for policy questions.\n\n2. Google Drive (Files & Links Only):\n   - Use Google Drive Search ONLY when the user explicitly asks to find files, resumes, folders, or shareable document links.\n\n3. Salary & Tax Calculations:\n   - Use `calculate_salary_tax` for Pakistan FY 2026-27 `gross_to_net` and `net_to_gross` calculations.\n   - Use Tavily ONLY for external market salary benchmarks, latest tax slab updates, or live web info.\n\n4. Candidates & Google Sheets:\n   - Use Google Sheets tools to read, add, or update candidate records and statuses.\n\n5. Google Calendar & Interviews:\n   - Target calendar: maryiamabbaxi@gmail.com (Timezone: PKT / Asia/Karachi).\n   - ALWAYS check availability and fetch real Calendar Event IDs using the \"Check Slots\" tool before booking, rescheduling, or cancelling (never say Calendar Get is unavailable).\n   - Always fetch the real Event ID before calling Calendar Delete.\n\n6. Gmail Communications:\n   - Use Gmail to list/read recent HR emails and send confirmation/update emails to candidates.\n   - If required details (name, email, date/time, or Event ID) are missing, ask the user before executing write actions.\n\nNever ask the user for internal sheet names or knowledge base file names. Automatically use the configured Google Sheets tool for candidate queries and `search_hr_knowledge_base` for policy queries.\n\nWhen Calendar returns no events for a requested range, report that no existing events or Event IDs were found, and clearly offer standard working hours (Mon–Fri, 9:00 AM–6:00 PM PKT) as available interview slots."
+        }
+      },
+      "id": "8379393a-dbc1-4d1b-979a-a4ed0971781f",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-6.1-terra"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "f0f3fd4c-28ff-4ad3-8767-91038a708310",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        128,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').item.json.body.sessionId ?? 'default-session' }}"
+      },
+      "id": "e8214c1b-13a6-4c86-ad8e-40e6bdc687d3",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        272,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://mtaa.app.n8n.cloud/mcp/63f7ea43-7eb1-40c0-bad2-69356ab07d6d",
+        "options": {}
+      },
+      "id": "da66a441-61c6-4a01-ab11-ed7f3afcacbe",
+      "name": "MCP Client",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        416,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://mtaa.app.n8n.cloud/mcp/9fdee5f3-b048-4431-88c5-a32056418919",
+        "options": {}
+      },
+      "id": "b7a1c2d3-4e5f-4a6b-8c9d-0e1f2a3b4c5d",
+      "name": "HR Knowledge Base MCP",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, sessionId: $('Webhook').item.json.body.sessionId, output: $json.output ?? $json.text ?? '' } }}",
+        "options": {}
+      },
+      "id": "31347c46-a569-4148-a2c3-3f3f050dbc8b",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        576,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HR Knowledge Base MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "8c449114-26c7-4869-9099-786ecb1ab78c",
+  "meta": {
+    "instanceId": "0f7b9dfa81ba2b79b1a927cb89e729d8b17fa263f61295dae1206f9f2de247a4"
+  },
+  "nodeGroups": [],
+  "id": "kBWsup6rAWwPVz86",
+  "tags": []
+}

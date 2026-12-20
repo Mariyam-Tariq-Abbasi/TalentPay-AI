@@ -1,0 +1,565 @@
+{
+  "name": "HR & Finance MCP Server",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "63f7ea43-7eb1-40c0-bad2-69356ab07d6d"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        256,
+        0
+      ],
+      "id": "bafe2f86-0adf-4ac7-a49c-d82bcd1e9275",
+      "name": "MCP Server Trigger",
+      "webhookId": "63f7ea43-7eb1-40c0-bad2-69356ab07d6d"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Search and read recent HR, recruitment, interview, and payroll emails from Gmail. Always keep results concise and use filters/keywords when looking for a specific candidate or subject.",
+        "operation": "getAll",
+        "limit": 10,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.3,
+      "position": [
+        -16,
+        400
+      ],
+      "id": "35025351-0152-4f62-b376-21bb47d44801",
+      "name": "Get many messages in Gmail",
+      "webhookId": "3176b04f-c190-40f0-9f5c-1a2a92950106",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fGZrYUEPIn4lF2dQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Create a new interview event in Google Calendar using ISO 8601 timestamps in PKT (UTC+5). Always verify availability with Check Slots first to avoid double-booking. After creating the event, return the real Event ID so it can be saved to the Candidates sheet and referenced in Gmail notifications.",
+        "calendar": {
+          "__rl": true,
+          "value": "maryiamabbaxi@gmail.com",
+          "mode": "list",
+          "cachedResultName": "maryiamabbaxi@gmail.com"
+        },
+        "start": "={{ $fromAI('start_time', 'Interview start time in ISO 8601 format with +05:00 timezone', 'string') }}",
+        "end": "={{ $fromAI('end_time', 'Interview end time in ISO 8601 format with +05:00 timezone (usually 30 or 60 mins after start)', 'string') }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $fromAI('attendee_email', 'Plain candidate email address only (e.g. ali.raza@example.com), no display name', 'string') }}"
+          ],
+          "description": "={{ $fromAI('description', 'Role, expected salary/tax summary, and Drive resume link', 'string') }}",
+          "sendUpdates": "all",
+          "summary": "={{ $fromAI('summary', 'Event title, e.g. Interview: Ali Raza - Full-Stack Developer', 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.4,
+      "position": [
+        528,
+        400
+      ],
+      "id": "d0dc70b0-80b4-49dc-a2da-92c50d31ec48",
+      "name": "Schedule Interview",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ALX82GXCOymzzuWz",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Add a new candidate or update an existing candidate row in the HR_Finance_MCP Candidates sheet. Always match on Email as the unique key so duplicate records are never created. Preserve existing values for fields that are not being changed.",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1vDMBdcIigYCs9exO53Q74vqts6HEV1rdPqD_alqbzBU",
+          "mode": "list",
+          "cachedResultName": "HR_Finance_MCP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vDMBdcIigYCs9exO53Q74vqts6HEV1rdPqD_alqbzBU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1824948925,
+          "mode": "list",
+          "cachedResultName": "Candidates",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vDMBdcIigYCs9exO53Q74vqts6HEV1rdPqD_alqbzBU/edit#gid=1824948925"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Email__using_to_match_', `Plain lowercase email address only (e.g. ali.raza@example.com), no display name or angle brackets. Used as the unique key to update existing rows.`, 'string') }}",
+            "Candidate_ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Candidate_ID', ``, 'string') }}",
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Name', ``, 'string') }}",
+            "Role": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Role', ``, 'string') }}",
+            "Expected_Salary_Gross": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Expected_Salary_Gross', `Numeric monthly gross salary in PKR (e.g. 250000).`, 'string') }}",
+            "Interview_Date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Interview_Date', `Interview date and time in PKT (UTC+5), ISO format preferred (e.g. 2026-12-23T15:00:00+05:00).`, 'string') }}",
+            "Calendar_Event_ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Calendar_Event_ID', `Exact real Google Calendar Event ID returned by Schedule Interview or Check Slots. Never invent a dummy ID.`, 'string') }}",
+            "Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Status', `Short standardized status such as New, Shortlisted, Scheduled, Rescheduled, Cancelled, or Offered.`, 'string') }}",
+            "Resume_Drive_Link": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Resume_Drive_Link', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "Candidate_ID",
+              "displayName": "Candidate_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Role",
+              "displayName": "Role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Expected_Salary_Gross",
+              "displayName": "Expected_Salary_Gross",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Interview_Date",
+              "displayName": "Interview_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Calendar_Event_ID",
+              "displayName": "Calendar_Event_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Resume_Drive_Link",
+              "displayName": "Resume_Drive_Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        288,
+        400
+      ],
+      "id": "faf89a3f-b8ef-47c5-9f49-f65c8cf4a765",
+      "name": "Append or update Candidates",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Vg8FcWRycbUp1S0T",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Search Google Drive for HR documents, policies, and candidate resumes. Returns file name, id, mimeType, and clickable webViewLink. Always share the webViewLink as a markdown link [File Name](webViewLink) when showing files to the user.",
+        "resource": "fileFolder",
+        "queryString": "={{ $fromAI('file_name', 'File name or keyword to search in Google Drive, e.g. Ali Raza resume or tax policy', 'string') }}",
+        "limit": 10,
+        "filter": {},
+        "options": {
+          "fields": [
+            "webViewLink",
+            "id",
+            "name",
+            "mimeType"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDriveTool",
+      "typeVersion": 3,
+      "position": [
+        -288,
+        400
+      ],
+      "id": "c4422f35-11c1-401d-b058-4ddf91df8fac",
+      "name": "Search files",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "pT19dM5FtmV3t4qY",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Always use this tool first for all Pakistan FY 2026-27 salaried income tax, annual/monthly withholding, and gross-to-net or net-to-gross calculations. Do not use Calculator for tax slabs.",
+        "jsCode": "const data = typeof query === 'string' ? JSON.parse(query) : query;\nconst amount = Number(data.amount);\nconst mode = data.mode || 'gross_to_net';\n\nif (!amount || amount <= 0) {\n  return JSON.stringify({ error: 'Please provide a valid positive monthly salary amount in PKR.' });\n}\n\n// Pakistan FY 2026-27 Salaried Tax Slabs (Annual)\nconst slabs = [\n  { min: 0,       max: 600000,   fixed: 0,      rate: 0.00 },\n  { min: 600001,  max: 1200000,  fixed: 0,      rate: 0.05 },\n  { min: 1200001, max: 2200000,  fixed: 30000,  rate: 0.15 },\n  { min: 2200001, max: 3200000,  fixed: 180000, rate: 0.25 },\n  { min: 3200001, max: 4100000,  fixed: 430000, rate: 0.30 },\n  { min: 4100001, max: Infinity, fixed: 700000, rate: 0.35 },\n];\n\nfunction calcAnnualTax(annualGross) {\n  const s = slabs.find(sl => annualGross >= sl.min && annualGross <= sl.max) || slabs[slabs.length - 1];\n  const base = s.min === 0 ? 0 : s.min - 1;\n  return s.fixed + (annualGross - base) * s.rate;\n}\n\nif (mode === 'gross_to_net') {\n  const annualGross = amount * 12;\n  const annualTax = Math.round(calcAnnualTax(annualGross));\n  const monthlyTax = Math.round(annualTax / 12);\n  const monthlyNet = Math.round(amount - monthlyTax);\n\n  return JSON.stringify({\n    mode,\n    monthly_gross_pkr: amount,\n    annual_gross_pkr: annualGross,\n    annual_tax_pkr: annualTax,\n    monthly_tax_pkr: monthlyTax,\n    monthly_net_pkr: monthlyNet,\n    effective_tax_rate_percent: Number(((annualTax / annualGross) * 100).toFixed(2))\n  });\n}\n\n// net_to_gross (binary search)\nconst targetAnnualNet = amount * 12;\nlet low = targetAnnualNet;\nlet high = targetAnnualNet * 1.8;\nfor (let i = 0; i < 60; i++) {\n  const mid = (low + high) / 2;\n  const net = mid - calcAnnualTax(mid);\n  if (net < targetAnnualNet) low = mid;\n  else high = mid;\n}\nconst annualGross = Math.round((low + high) / 2);\nconst annualTax = Math.round(calcAnnualTax(annualGross));\n\nreturn JSON.stringify({\n  mode,\n  target_monthly_net_pkr: amount,\n  required_monthly_gross_pkr: Math.round(annualGross / 12),\n  annual_gross_pkr: annualGross,\n  annual_tax_pkr: annualTax,\n  monthly_tax_pkr: Math.round(annualTax / 12),\n  effective_tax_rate_percent: Number(((annualTax / annualGross) * 100).toFixed(2))\n});",
+        "specifyInputSchema": true,
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"amount\": {\n      \"type\": \"number\",\n      \"description\": \"Monthly salary amount in PKR\"\n    },\n    \"mode\": {\n      \"type\": \"string\",\n      \"enum\": [\"gross_to_net\", \"net_to_gross\"],\n      \"description\": \"Use gross_to_net (tax excluded) or net_to_gross (tax included / gross-up)\"\n    }\n  },\n  \"required\": [\"amount\", \"mode\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        672,
+        400
+      ],
+      "id": "7a154932-87b0-40e8-a319-f6413a96d105",
+      "name": "calculate_salary_tax"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        800,
+        400
+      ],
+      "id": "7f15c95f-6df1-4642-87a1-f805d8df7024",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Delete or cancel an existing interview event from Google Calendar using its exact Event ID. Always retrieve the real Event ID first via Check Slots (Calendar Get Many) or Get Candidates (Google Sheets) if unknown — never invent a dummy ID. After cancelling, update the candidate's status to Cancelled in Google Sheets.",
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "maryiamabbaxi@gmail.com",
+          "mode": "list",
+          "cachedResultName": "maryiamabbaxi@gmail.com"
+        },
+        "eventId": "={{ $fromAI('event_id', 'The Google Calendar event ID to delete or cancel. Retrieve it first using the Calendar Get tool if unknown.', 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.4,
+      "position": [
+        928,
+        400
+      ],
+      "id": "78dc3caf-83f2-4587-aead-06c5d21ecfb8",
+      "name": "Cancel/Reschedule Interviews",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ALX82GXCOymzzuWz",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Send interview confirmation, reschedule, cancellation, or offer emails to candidates via Gmail. Always use a plain, verified email address in the 'to' field and include accurate PKT (UTC+5) interview times or FY 2026-27 salary/tax details in the body.",
+        "sendTo": "={{ $fromAI('to', 'Recipient email address only, no name or quotes', 'string') }}",
+        "subject": "={{ $fromAI('subject', 'Email subject line', 'string') }}",
+        "emailType": "text",
+        "message": "={{ $fromAI('body', 'Email body text', 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.3,
+      "position": [
+        1072,
+        400
+      ],
+      "id": "cae86912-8e87-4de7-bfae-6e1c2c0b6e6f",
+      "name": "Send a message in Gmail",
+      "webhookId": "28041c0b-9855-45b3-b084-6bb95a82877c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fGZrYUEPIn4lF2dQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "List existing Google Calendar events and find open 30-minute interview slots in PKT (UTC+5) between after_date and before_date. Always call this before scheduling, rescheduling, or cancelling interviews to verify real Event IDs and avoid double-booking.",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "maryiamabbaxi@gmail.com",
+          "mode": "list",
+          "cachedResultName": "maryiamabbaxi@gmail.com"
+        },
+        "limit": 20,
+        "timeMin": "={{ $fromAI('after_date', 'Start date/time in ISO format (PKT, UTC+5) to check calendar availability, e.g. 2026-12-01T00:00:00+05:00', 'string') }}",
+        "timeMax": "={{ $fromAI('before_date', 'End date/time in ISO format (PKT, UTC+5) to check calendar availability, e.g. 2026-12-31T23:59:59+05:00', 'string') }}",
+        "options": {
+          "timeZone": {
+            "__rl": true,
+            "value": "Asia/Karachi",
+            "mode": "list",
+            "cachedResultName": "Asia/Karachi"
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.4,
+      "position": [
+        400,
+        400
+      ],
+      "id": "924bb75e-ffab-469d-a76f-9d8eb5c86d99",
+      "name": "Check Slots",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ALX82GXCOymzzuWz",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/mcp-registry.tavily",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        400
+      ],
+      "id": "b0496d16-abdf-4287-94f0-2b11eb998975",
+      "name": "Tavily Web Search",
+      "credentials": {
+        "tavilyMcpOAuth2Api": {
+          "id": "9kLIpC1LxjVfGEwg",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool whenever the user asks to view, search, add, or update candidates. Default sheet is already configured—do NOT ask the user for a sheet name.",
+        "documentId": {
+          "__rl": true,
+          "value": "1vDMBdcIigYCs9exO53Q74vqts6HEV1rdPqD_alqbzBU",
+          "mode": "list",
+          "cachedResultName": "HR_Finance_MCP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vDMBdcIigYCs9exO53Q74vqts6HEV1rdPqD_alqbzBU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1824948925,
+          "mode": "list",
+          "cachedResultName": "Candidates",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vDMBdcIigYCs9exO53Q74vqts6HEV1rdPqD_alqbzBU/edit#gid=1824948925"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        144,
+        400
+      ],
+      "id": "dc790ba1-931c-4caf-b048-34f29c940aa3",
+      "name": "Candidates, Get Row(s)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Vg8FcWRycbUp1S0T",
+          "name": "Google Sheets account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get many messages in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Interview": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update Candidates": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "calculate_salary_tax": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel/Reschedule Interviews": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Slots": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily Web Search": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidates, Get Row(s)": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "e4ef4c84-137b-4108-b305-b8b3b35c5aea",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0f7b9dfa81ba2b79b1a927cb89e729d8b17fa263f61295dae1206f9f2de247a4"
+  },
+  "nodeGroups": [],
+  "id": "MzYC5LBDKrfUFlAy",
+  "tags": []
+}
