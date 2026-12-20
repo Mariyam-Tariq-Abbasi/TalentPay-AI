@@ -49,4 +49,30 @@ n8n Cloud MCP Server (mtaa.app.n8n.cloud)
         ├── FY 2026–27 Pakistan Tax Calculator
         ├── Tavily Web Search
         └── Google Workspace (Calendar, Drive, Sheets, Gmail)
-Verification & Test SummaryAll core end-to-end checks passed against the production webhook:Test CaseStatusLatencyRAG — Annual/Sick Leave & Notice PolicyPASS13.2sTax Engine — Net PKR 200,000 → Gross PKR 225,556PASS21.4sCombined RAG + Tax Multi-Tool QueryPASS26.1sTavily — Pakistan AI & Automation Engineer Salary RangesPASS44.1sGoogle Calendar — Empty Range PKT Fallback (Mon–Fri, 9 AM–6 PM)PASS18.2sGoogle Drive — Resume & HR Document SearchPASS25.2sOperational NotesRAG Vector Store: The current Simple Vector Store runs in-memory. After n8n restarts or idle resets, manually trigger the Load HR Knowledge Base workflow to reload policy embeddings.Timezone: All scheduling and availability checks operate in PKT (UTC+5, Asia/Karachi).Environment Security: Keep webhook URLs, API keys, and OAuth credentials out of version control (store them in .env / Vercel & n8n environment variables).AuthorMariyam Tariq AbbasiGitHub
+## Verification & Test Summary
+
+All core end-to-end checks passed against the production webhook:
+
+| Test Case | Status | Latency |
+|---|---|---:|
+| RAG — Annual/Sick Leave & Notice Policy | **PASS** | 13.2s |
+| Tax Engine — Net PKR 200,000 → Gross PKR 225,556 | **PASS** | 21.4s |
+| Combined RAG + Tax Multi-Tool Query | **PASS** | 26.1s |
+| Tavily — Pakistan AI & Automation Engineer Salary Ranges | **PASS** | 44.1s |
+| Google Calendar — Empty Range PKT Fallback (Mon–Fri, 9 AM–6 PM) | **PASS** | 18.2s |
+| Google Drive — Resume & HR Document Search | **PASS** | 25.2s |
+
+---
+
+## Operational Notes
+
+- **RAG Vector Store:** The current `Simple Vector Store` runs in-memory. After n8n restarts or idle resets, manually trigger the **`Load HR Knowledge Base`** workflow to reload policy embeddings.
+- **Timezone:** All scheduling and availability checks operate in **PKT (`UTC+5`, `Asia/Karachi`)**.
+- **Environment Security:** Keep webhook URLs, API keys, and OAuth credentials out of version control (store them in `.env` / Vercel & n8n environment variables).
+
+---
+
+## Author
+
+**Mariyam Tariq Abbasi**  
+[GitHub](https://github.com/Mariyam-Tariq-Abbasi)
