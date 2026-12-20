@@ -8,6 +8,7 @@ interface KpiStripProps {
   connectionState: ConnectionState;
   webhookHost: string;
   onOpenSettings: () => void;
+  totalRuns: number;
 }
 
 export function KpiStrip({
@@ -16,10 +17,11 @@ export function KpiStrip({
   connectionState,
   webhookHost,
   onOpenSettings,
+  totalRuns,
 }: KpiStripProps) {
   const statusText =
     connectionState === 'busy'
-      ? 'Processing'
+      ? 'Executing'
       : connectionState === 'error'
         ? 'Check Endpoint'
         : 'Live Webhook';
@@ -33,14 +35,14 @@ export function KpiStrip({
 
   return (
     <div className="border-b border-white/[0.06] bg-[#0a0a0e]/60 backdrop-blur-md shrink-0">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-9">
-          <span className="text-[11px] font-medium text-zinc-500 tracking-wide truncate">
-            Workspace Overview
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-9 gap-3">
+          <span className="text-[11px] font-medium text-zinc-400 tracking-wide truncate">
+            MCP Command Telemetry
             {!isOpen && (
-              <span className="hidden sm:inline text-zinc-600">
+              <span className="hidden sm:inline text-zinc-500">
                 {' '}
-                · 11 Tools · FY 2026–27 · PKT UTC+5 · {statusText}
+                · 12 Active Tools · FY 2026–27 · PKT UTC+5 · {statusText}
               </span>
             )}
           </span>
@@ -64,41 +66,57 @@ export function KpiStrip({
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               className="overflow-hidden"
             >
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pb-3.5 pt-1">
-                <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5">
-                  <div className="text-[11px] text-zinc-500">Active Tools</div>
-                  <div className="mt-0.5 font-mono tabular-nums text-sm sm:text-base font-semibold text-white">
-                    11
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pb-3.5 pt-1">
+                <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3.5 py-2.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+                    <span>Active Tools</span>
+                    <span className="font-mono text-[10px] text-indigo-300/90 tabular-nums">
+                      {totalRuns} runs
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex items-baseline gap-2 flex-wrap">
+                    <span className="font-mono tabular-nums text-base font-semibold text-white">
+                      12
+                    </span>
+                    <span className="text-[11px] text-zinc-500">
+                      11 MCP + RAG Vector Store
+                    </span>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5">
-                  <div className="text-[11px] text-zinc-500">Tax Engine</div>
-                  <div className="mt-0.5 font-mono tabular-nums text-sm sm:text-base font-semibold text-white">
-                    FY 2026–27
+                <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3.5 py-2.5">
+                  <div className="text-[11px] text-zinc-400">Tax Engine</div>
+                  <div className="mt-0.5 flex items-baseline gap-2 flex-wrap">
+                    <span className="font-mono tabular-nums text-base font-semibold text-white">
+                      FY 2026–27
+                    </span>
+                    <span className="text-[11px] text-zinc-500">Pakistan PKR slabs</span>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5">
-                  <div className="text-[11px] text-zinc-500">Timezone</div>
-                  <div className="mt-0.5 font-mono tabular-nums text-sm sm:text-base font-semibold text-white">
-                    PKT UTC+5
+                <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3.5 py-2.5">
+                  <div className="text-[11px] text-zinc-400">Timezone</div>
+                  <div className="mt-0.5 flex items-baseline gap-2 flex-wrap">
+                    <span className="font-mono tabular-nums text-base font-semibold text-white">
+                      PKT UTC+5
+                    </span>
+                    <span className="text-[11px] text-zinc-500">Asia/Karachi</span>
                   </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={onOpenSettings}
-                  className="text-left rounded-xl border border-white/[0.07] bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/[0.12] px-3.5 py-2.5 transition-colors group"
-                  title="Click to configure webhook URL"
+                  className="text-left rounded-xl border border-white/[0.07] bg-white/[0.025] hover:bg-white/[0.05] hover:border-white/[0.12] px-3.5 py-2.5 transition-colors group"
+                  title="Click to configure live webhook URL"
                 >
-                  <div className="text-[11px] text-zinc-500 flex items-center justify-between gap-2">
+                  <div className="text-[11px] text-zinc-400 flex items-center justify-between gap-2">
                     <span>Status</span>
-                    <span className="font-mono text-[10px] text-zinc-600 group-hover:text-zinc-400 truncate max-w-[110px]">
+                    <span className="font-mono text-[10px] text-zinc-500 group-hover:text-zinc-300 truncate max-w-[125px]">
                       {webhookHost}
                     </span>
                   </div>
-                  <div className={`mt-0.5 font-mono text-sm sm:text-base font-semibold ${statusColor}`}>
+                  <div className={`mt-0.5 font-mono text-base font-semibold ${statusColor}`}>
                     {statusText}
                   </div>
                 </button>

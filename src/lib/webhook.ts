@@ -1,5 +1,5 @@
 import { DEFAULT_WEBHOOK_URL, STORAGE_KEYS } from '../constants';
-import type { ChatMessage } from '../types';
+import type { ChatMessage, ToolExecutionLog } from '../types';
 
 export function generateSessionId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -86,6 +86,33 @@ export function saveMessages(messages: ChatMessage[]): void {
 export function clearMessages(): void {
   try {
     localStorage.removeItem(STORAGE_KEYS.MESSAGES);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadToolLogs(): ToolExecutionLog[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.TOOL_LOGS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveToolLogs(logs: ToolExecutionLog[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.TOOL_LOGS, JSON.stringify(logs.slice(0, 40)));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearToolLogs(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.TOOL_LOGS);
   } catch {
     // Ignore storage errors
   }

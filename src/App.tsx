@@ -8,44 +8,49 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { CheckCircle2 } from 'lucide-react';
 import { AuroraBackground } from './components/AuroraBackground';
 import { Header } from './components/Header';
-import { Sidebar } from './components/Sidebar';
-import { KpiStrip } from './components/KpiStrip';
-import { ChatWorkspace } from './components/ChatWorkspace';
+import { ChatbotView } from './components/ChatbotView';
+import { McpConsoleView } from './components/McpConsoleView';
 import { SettingsModal } from './components/SettingsModal';
-import { TaxModal } from './components/TaxModal';
-import { ScheduleModal } from './components/ScheduleModal';
 import { deriveLoadingSteps } from './constants';
 import {
   clearMessages,
+  clearToolLogs,
   generateSessionId,
   loadMessages,
   loadOrCreateSessionId,
+  loadToolLogs,
   loadWebhookUrl,
   saveMessages,
   saveSessionId,
+  saveToolLogs,
   saveWebhookUrl,
   sendToWebhook,
 } from './lib/webhook';
-import type { ChatMessage, ConnectionState, QuickAction } from './types';
+import type {
+  ActiveView,
+  ChatMessage,
+  ConnectionState,
+  QuickAction,
+  ToolExecutionLog,
+} from './types';
 
-function makeMessageId(): string {
-  return `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+function makeId(prefix: string): string {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export default function App() {
+  const [activeView, setActiveView] = useState<ActiveView>('chatbot');
   const [webhookUrl, setWebhookUrl] = useState<string>(() => loadWebhookUrl());
   const [sessionId, setSessionId] = useState<string>(() => loadOrCreateSessionId());
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadMessages());
+  const [toolLogs, setToolLogs] = useState<ToolExecutionLog[]>(() => loadToolLogs());
   const [activeActionId, setActiveActionId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [loadingSteps, setLoadingSteps] = useState<string[]>(['Querying MCP Server...']);
   const [connectionState, setConnectionState] = useState<ConnectionState>('live');
 
   const [kpiOpen, setKpiOpen] = useState(true);
-  const [sidebarOpenMobile, setSidebarOpenMobile] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [taxOpen, setTaxOpen] = useState(false);
-  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -54,6 +59,10 @@ export default function App() {
   useEffect(() => {
     saveMessages(messages);
   }, [messages]);
+
+  useEffect(() => {
+    saveToolLogs(toolLogs);
+  }, [toolLogs]);
 
   useEffect(() => {
     return () => {
@@ -79,7 +88,15 @@ export default function App() {
   const sendPrompt = useCallback(
     async (
       prompt: string,
-      options?: { actionLabel?: string; actionId?: string; skipUserBubble?: boolean; replaceErrorId?: string }
+      options?: {
+        actionLabel?: string;
+        actionId?: string;
+        toolName?: string;
+        logExecution?: boolean;
+        skipUserBubble?: boolean;
+        replaceErrorId?: string;
+        replaceLogId?: string;
+      }
     ) => {
       const trimmed = prompt.trim();
       if (!trimmed || isLoading) return;
@@ -90,9 +107,7 @@ export default function App() {
       setIsLoading(true);
       setConnectionState('busy');
       setLoadingSteps(deriveLoadingSteps(trimmed, options?.actionId));
-      if (options?.actionId) {
-        setActiveActionId(options.actionId);
-      }
+      setActiveActionId(options?.actionId ?? null);
 
       if (options?.replaceErrorId) {
         setMessages((prev) => prev.filter((m) => m.id !== options.replaceErrorId));
@@ -100,7 +115,7 @@ export default function App() {
 
       if (!options?.skipUserBubble) {
         const userMsg: ChatMessage = {
-          id: makeMessageId(),
+          id: makeId('msg'),
           role: 'user',
           content: trimmed,
           timestamp: new Date().toISOString(),
@@ -109,10 +124,32 @@ export default function App() {
         setMessages((prev) => [...prev, userMsg]);
       }
 
+      // Create execution log entry whenever triggered from Console or explicitly requested
+      let currentLogId: string | null = null;
+      if (options?.logExecution) {
+        currentLogId = makeId('log');
+        const newLog: ToolExecutionLog = {
+          id: currentLogId,
+          actionLabel: options.actionLabel || 'MCP Action',
+          toolName: options.toolName,
+          prompt: trimmed,
+          status: 'running',
+          startedAt: new Date().toISOString(),
+          actionId: options.actionId,
+        };
+        setToolLogs((prev) => {
+          const filtered = options.replaceLogId
+            ? prev.filter((l) => l.id !== options.replaceLogId)
+            : prev;
+          return [newLog, ...filtered].slice(0, 40);
+        });
+      }
+
       try {
         const result = await sendToWebhook(webhookUrl, trimmed, sessionId, controller.signal);
+        const aiMsgId = makeId('msg');
         const aiMsg: ChatMessage = {
-          id: makeMessageId(),
+          id: aiMsgId,
           role: 'assistant',
           content: result.reply,
           timestamp: new Date().toISOString(),
@@ -120,13 +157,29 @@ export default function App() {
         };
         setMessages((prev) => [...prev, aiMsg]);
         setConnectionState('live');
+
+        if (currentLogId) {
+          setToolLogs((prev) =>
+            prev.map((log) =>
+              log.id === currentLogId
+                ? {
+                    ...log,
+                    status: 'success',
+                    durationMs: result.durationMs,
+                    response: result.reply,
+                    messageId: aiMsgId,
+                  }
+                : log
+            )
+          );
+        }
       } catch (err) {
         const errText =
           err instanceof Error
             ? err.message
             : 'Unable to reach the live n8n webhook. Please try again.';
         const errMsg: ChatMessage = {
-          id: makeMessageId(),
+          id: makeId('msg'),
           role: 'error',
           content: errText,
           timestamp: new Date().toISOString(),
@@ -135,8 +188,23 @@ export default function App() {
         };
         setMessages((prev) => [...prev, errMsg]);
         setConnectionState('error');
+
+        if (currentLogId) {
+          setToolLogs((prev) =>
+            prev.map((log) =>
+              log.id === currentLogId
+                ? {
+                    ...log,
+                    status: 'error',
+                    errorMessage: errText,
+                  }
+                : log
+            )
+          );
+        }
       } finally {
         setIsLoading(false);
+        setActiveActionId(null);
         abortRef.current = null;
       }
     },
@@ -147,11 +215,29 @@ export default function App() {
     abortRef.current?.abort();
   }, []);
 
-  const handleTriggerAction = useCallback(
+  const handleTriggerConsoleAction = useCallback(
     (action: QuickAction) => {
       void sendPrompt(action.prompt, {
         actionLabel: action.label,
         actionId: action.id,
+        toolName: action.service,
+        logExecution: true,
+      });
+    },
+    [sendPrompt]
+  );
+
+  const handleRunConsolePrompt = useCallback(
+    (
+      prompt: string,
+      actionLabel: string,
+      options?: { actionId?: string; toolName?: string }
+    ) => {
+      void sendPrompt(prompt, {
+        actionLabel,
+        actionId: options?.actionId,
+        toolName: options?.toolName,
+        logExecution: true,
       });
     },
     [sendPrompt]
@@ -169,6 +255,26 @@ export default function App() {
     [sendPrompt]
   );
 
+  const handleRetryLog = useCallback(
+    (log: ToolExecutionLog) => {
+      void sendPrompt(log.prompt, {
+        actionLabel: log.actionLabel,
+        actionId: log.actionId,
+        toolName: log.toolName,
+        logExecution: true,
+        skipUserBubble: true,
+        replaceLogId: log.id,
+      });
+    },
+    [sendPrompt]
+  );
+
+  const handleClearLogs = useCallback(() => {
+    setToolLogs([]);
+    clearToolLogs();
+    showToast('Execution log cleared');
+  }, [showToast]);
+
   const handleResetSession = useCallback(() => {
     if (isLoading) {
       abortRef.current?.abort();
@@ -178,6 +284,8 @@ export default function App() {
     saveSessionId(freshId);
     setMessages([]);
     clearMessages();
+    setToolLogs([]);
+    clearToolLogs();
     setActiveActionId(null);
     setConnectionState('live');
     showToast('Started new session');
@@ -193,69 +301,81 @@ export default function App() {
     [showToast]
   );
 
-  const handleModalPrompt = useCallback(
-    (prompt: string, label: string) => {
-      void sendPrompt(prompt, { actionLabel: label });
-    },
-    [sendPrompt]
-  );
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen h-screen flex flex-col overflow-hidden bg-[#09090b] text-zinc-100">
         <AuroraBackground />
 
         <Header
+          activeView={activeView}
+          onChangeView={setActiveView}
           connectionState={connectionState}
-          onOpenMenu={() => setSidebarOpenMobile(true)}
           onResetSession={handleResetSession}
           onOpenSettings={() => setSettingsOpen(true)}
           isBusy={isLoading}
+          toolLogCount={toolLogs.length}
         />
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="flex-1 flex min-h-0 overflow-hidden"
-        >
-          <Sidebar
-            activeActionId={activeActionId}
-            isBusy={isLoading}
-            sessionId={sessionId}
-            isOpenMobile={sidebarOpenMobile}
-            onCloseMobile={() => setSidebarOpenMobile(false)}
-            onTriggerAction={handleTriggerAction}
-            onOpenTaxModal={() => setTaxOpen(true)}
-            onOpenScheduleModal={() => setScheduleOpen(true)}
-          />
+        <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <AnimatePresence mode="wait" initial={false}>
+            {activeView === 'chatbot' ? (
+              <motion.div
+                key="view-chatbot"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="flex-1 flex flex-col min-h-0 overflow-hidden"
+              >
+                <ChatbotView
+                  messages={messages}
+                  isLoading={isLoading}
+                  loadingSteps={loadingSteps}
+                  onSendMessage={(prompt, actionLabel, actionId) =>
+                    void sendPrompt(prompt, {
+                      actionLabel,
+                      actionId,
+                      logExecution: false,
+                    })
+                  }
+                  onRetryMessage={handleRetryMessage}
+                  onStopRequest={handleStopRequest}
+                  onSwitchToConsole={() => setActiveView('console')}
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="view-console"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="flex-1 flex flex-col min-h-0 overflow-hidden"
+              >
+                <McpConsoleView
+                  kpiOpen={kpiOpen}
+                  onToggleKpi={() => setKpiOpen((prev) => !prev)}
+                  connectionState={connectionState}
+                  webhookHost={webhookHost}
+                  sessionId={sessionId}
+                  isLoading={isLoading}
+                  loadingSteps={loadingSteps}
+                  activeActionId={activeActionId}
+                  toolLogs={toolLogs}
+                  onOpenSettings={() => setSettingsOpen(true)}
+                  onTriggerAction={handleTriggerConsoleAction}
+                  onRunPrompt={handleRunConsolePrompt}
+                  onRetryLog={handleRetryLog}
+                  onClearLogs={handleClearLogs}
+                  onStopRequest={handleStopRequest}
+                  onViewInChat={() => setActiveView('chatbot')}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </main>
 
-          <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
-            <KpiStrip
-              isOpen={kpiOpen}
-              onToggle={() => setKpiOpen((prev) => !prev)}
-              connectionState={connectionState}
-              webhookHost={webhookHost}
-              onOpenSettings={() => setSettingsOpen(true)}
-            />
-
-            <ChatWorkspace
-              messages={messages}
-              isLoading={isLoading}
-              loadingSteps={loadingSteps}
-              onSendMessage={(prompt, actionLabel, actionId) =>
-                void sendPrompt(prompt, { actionLabel, actionId })
-              }
-              onRetryMessage={handleRetryMessage}
-              onStopRequest={handleStopRequest}
-              onTriggerAction={handleTriggerAction}
-              onOpenTaxModal={() => setTaxOpen(true)}
-              onOpenScheduleModal={() => setScheduleOpen(true)}
-            />
-          </main>
-        </motion.div>
-
-        {/* Modals */}
+        {/* Settings Modal */}
         <SettingsModal
           isOpen={settingsOpen}
           webhookUrl={webhookUrl}
@@ -263,18 +383,6 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
           onSaveWebhook={handleSaveWebhook}
           onResetSession={handleResetSession}
-        />
-
-        <TaxModal
-          isOpen={taxOpen}
-          onClose={() => setTaxOpen(false)}
-          onSubmitPrompt={handleModalPrompt}
-        />
-
-        <ScheduleModal
-          isOpen={scheduleOpen}
-          onClose={() => setScheduleOpen(false)}
-          onSubmitPrompt={handleModalPrompt}
         />
 
         {/* Quiet status toast */}

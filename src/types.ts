@@ -1,3 +1,5 @@
+export type ActiveView = 'chatbot' | 'console';
+
 export type MessageRole = 'user' | 'assistant' | 'error';
 
 export interface ChatMessage {
@@ -19,22 +21,52 @@ export type QuickActionIcon =
   | 'calendar-x'
   | 'calculator'
   | 'globe'
-  | 'mail';
+  | 'mail'
+  | 'book-open';
 
 export interface QuickAction {
   id: string;
   label: string;
   subtitle: string;
+  service: string;
   prompt: string;
   icon: QuickActionIcon;
   loadingSteps: string[];
 }
 
+export type ToolCategory = 'Workspace' | 'Finance' | 'Research' | 'Knowledge Base';
+
 export interface ConnectedTool {
   id: string;
   name: string;
   service: string;
-  category: 'Workspace' | 'Finance' | 'Research';
+  category: ToolCategory;
+  description: string;
+  samplePrompt: string;
+}
+
+export interface ChatDemoChip {
+  id: string;
+  label: string;
+  hint: string;
+  prompt: string;
+  actionId?: string;
+}
+
+export type ExecutionStatus = 'running' | 'success' | 'error';
+
+export interface ToolExecutionLog {
+  id: string;
+  actionLabel: string;
+  toolName?: string;
+  prompt: string;
+  status: ExecutionStatus;
+  startedAt: string;
+  durationMs?: number;
+  response?: string;
+  errorMessage?: string;
+  actionId?: string;
+  messageId?: string;
 }
 
 export interface TaxFormData {
