@@ -39,3 +39,43 @@ An automated, AI-powered HR and Finance Command Center built with **n8n**, **Mod
 ---
 
 ## Architecture
+Vercel Frontend (React / Structured Forms / Telemetry)
+│
+▼  (HTTPS Webhook)
+n8n Cloud MCP Server (mtaa.app.n8n.cloud)
+│
+├── AI Agent + RAG Vector Store (HR Policies)
+├── FY 2026–27 Pakistan Tax Calculator
+├── Tavily Web Search
+└── Google Workspace (Calendar, Drive, Sheets, Gmail)
+
+
+---
+
+## Verification & Test Summary
+
+All core end-to-end checks passed:
+
+| Test Case | Result | Latency |
+|---|---|---:|
+| RAG — Annual/Sick Leave & Notice Policy | **PASS** | 13.2s |
+| Tax Engine — Net PKR 200,000 → Gross PKR 225,556 | **PASS** | 21.4s |
+| Combined RAG + Tax Multi-Tool Query | **PASS** | 26.1s |
+| Tavily — Pakistan AI & Automation Engineer Salary Ranges | **PASS** | 44.1s |
+| Google Calendar — Empty Range PKT Fallback (Mon–Fri, 9 AM–6 PM) | **PASS** | 18.2s |
+| Google Drive — Resume & HR Document Search | **PASS** | 25.2s |
+
+---
+
+## Operational Notes
+
+- **RAG Reset:** The current `Simple Vector Store` runs in-memory. After n8n restarts or idle resets, manually trigger the **`Load HR Knowledge Base`** workflow to reload policy embeddings.
+- **Timezone:** All scheduling and availability checks operate in **PKT (`UTC+5`, `Asia/Karachi`)**.
+- **Environment Security:** Keep webhook URLs, API keys, and OAuth credentials out of version control (store them in `.env` / Vercel & n8n environment variables).
+
+---
+
+## Author
+
+**Mariyam Tariq Abbasi**  
+[GitHub](https://github.com/Mariyam-Tariq-Abbasi)
