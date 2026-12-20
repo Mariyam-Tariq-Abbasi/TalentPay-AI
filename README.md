@@ -49,6 +49,7 @@ n8n Cloud MCP Server (mtaa.app.n8n.cloud)
         ├── FY 2026–27 Pakistan Tax Calculator
         ├── Tavily Web Search
         └── Google Workspace (Calendar, Drive, Sheets, Gmail)
+        ```
 ## Verification & Test Summary
 
 All core end-to-end checks passed against the production webhook:
